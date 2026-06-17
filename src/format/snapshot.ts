@@ -28,7 +28,7 @@ export function toProbabilities(
   return out;
 }
 
-/** Latest price minus the price at the point closest to (nowTs - 24h). Null if <2 points. */
+/** Latest price minus the price at the point closest to (nowTs - 24h). Null if <2 points. Assumes `history` is in ascending time order (oldest first); the latest price is the last element. */
 export function compute24hChange(history: PricePoint[], nowTs: number): number | null {
   if (history.length < 2) return null;
   const latest = history[history.length - 1];

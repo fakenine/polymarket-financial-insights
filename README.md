@@ -18,6 +18,8 @@ It uses only Polymarket's **public** APIs — no auth, no wallet, no keys, no tr
 
 ## Install
 
+Requires Node.js 20 or newer (uses global `fetch` and `AbortController`).
+
 ```bash
 npm install
 npm run build

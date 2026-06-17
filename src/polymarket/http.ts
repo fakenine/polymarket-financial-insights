@@ -47,7 +47,8 @@ export async function getJson<T>(url: string, opts: Opts = {}): Promise<T> {
     try {
       return await attempt<T>(url, timeoutMs);
     } catch (err) {
-      lastErr = err as PolymarketApiError;
+      if (!(err instanceof PolymarketApiError)) throw err;
+      lastErr = err;
       if (!isRetryable(lastErr)) throw lastErr;
     }
   }
