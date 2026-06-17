@@ -1,0 +1,59 @@
+import { describe, it, expect } from "vitest";
+import {
+  parseStringArray,
+  toProbabilities,
+  compute24hChange,
+  normalizeVolume,
+} from "../../src/format/snapshot.js";
+
+describe("parseStringArray", () => {
+  it("parses a JSON-encoded string array", () => {
+    expect(parseStringArray('["Yes", "No"]')).toEqual(["Yes", "No"]);
+  });
+  it("returns [] for null/empty/garbage", () => {
+    expect(parseStringArray(null)).toEqual([]);
+    expect(parseStringArray("")).toEqual([]);
+    expect(parseStringArray("not json")).toEqual([]);
+  });
+});
+
+describe("toProbabilities", () => {
+  it("zips outcomes with parsed prices", () => {
+    expect(toProbabilities('["Yes", "No"]', '["0.62", "0.38"]')).toEqual([
+      { label: "Yes", probability: 0.62 },
+      { label: "No", probability: 0.38 },
+    ]);
+  });
+  it("returns [] when lengths mismatch or input missing", () => {
+    expect(toProbabilities('["Yes", "No"]', '["0.62"]')).toEqual([]);
+    expect(toProbabilities(null, null)).toEqual([]);
+  });
+});
+
+describe("compute24hChange", () => {
+  const now = 1_000_000; // arbitrary unix seconds
+  it("returns latest minus the point closest to 24h ago", () => {
+    const history = [
+      { t: now - 90_000, p: 0.1 }, // older than 24h
+      { t: now - 86_400, p: 0.12 }, // ~24h ago
+      { t: now - 3_600, p: 0.3 },
+      { t: now, p: 0.28 }, // latest
+    ];
+    expect(compute24hChange(history, now)).toBeCloseTo(0.16, 5); // 0.28 - 0.12
+  });
+  it("returns null with fewer than 2 points", () => {
+    expect(compute24hChange([{ t: now, p: 0.5 }], now)).toBeNull();
+    expect(compute24hChange([], now)).toBeNull();
+  });
+});
+
+describe("normalizeVolume", () => {
+  it("parses numeric strings and numbers", () => {
+    expect(normalizeVolume("12345.6")).toBeCloseTo(12345.6, 4);
+    expect(normalizeVolume(42)).toBe(42);
+  });
+  it("returns null for missing/non-numeric", () => {
+    expect(normalizeVolume(null)).toBeNull();
+    expect(normalizeVolume("abc")).toBeNull();
+  });
+});
