@@ -93,12 +93,14 @@ Agrège en **un seul appel** :
   issue(s) principale(s).
 - Renvoie un objet JSON structuré et propre.
 
-### 3. `get_price_history(marketId: string, interval)` *(optionnel)*
-- Historique sur une **plage personnalisée**, quand Claude veut creuser
-  (« comment ça a bougé sur 1 mois »).
-- Séparé du snapshot (qui inclut déjà une fenêtre par défaut).
+### 3. `get_price_history(marketId: string, interval)`
+- Outil de **premier rang** (pas optionnel) : sert à **repérer les mouvements**
+  (« la proba de baisse est passée de 10 % à 28 % en une semaine »).
+- Historique sur une **plage personnalisée** (intervalle/fenêtre), quand Claude
+  veut creuser au-delà de la fenêtre par défaut du snapshot.
+- Séparé du snapshot (qui inclut déjà une fenêtre par défaut, plus courte).
 
-Maximum **3 outils**, chacun avec un périmètre clair.
+**3 outils**, chacun avec un périmètre clair.
 
 ## Flux de données (cas nominal)
 
@@ -144,7 +146,7 @@ pas de logique de calcul (déléguée à `format/`).
 | Plusieurs forts matches | On renvoie **tous** les candidats — on ne devine pas |
 | Erreur / timeout API | Retry **1×** sur 5xx/timeout, puis message gracieux typé (statut) |
 | Marché clos / résolu | **Signalé clairement** (probas = résolution finale, pas une prédiction live) |
-| Sollicitation répétée | **Cache mémoire** à TTL court pour ne pas marteler l'API |
+| Sollicitation répétée | **Cache mémoire léger** (TTL ~60 s) sur les appels de **recherche/méta uniquement** (`public-search`, `events`) — **pas** sur l'historique de prix. ~20 lignes, évite le rate-limit, données à peine différées |
 
 ## Tests (vitest)
 
