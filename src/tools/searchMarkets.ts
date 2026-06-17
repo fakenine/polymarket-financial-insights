@@ -4,7 +4,12 @@ import type { RawEvent, SearchCandidate } from "../polymarket/types.js";
 import { normalizeVolume } from "../format/snapshot.js";
 
 export const searchMarketsSchema = {
-  query: z.string().min(1).describe("Keywords to search Polymarket events (extracted from the user's question)."),
+  query: z
+    .string()
+    .min(1)
+    .describe(
+      "English search keywords extracted (and translated if needed) from the user's question, which may be in any language (e.g. French). Polymarket content is in English, so always query in English.",
+    ),
   limit: z.number().int().min(1).max(50).optional().describe("Max candidates to return (default 10)."),
 };
 

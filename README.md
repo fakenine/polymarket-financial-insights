@@ -67,6 +67,11 @@ Restart Claude Desktop afterwards.
 - "What do prediction markets think about the next Fed decision?"
 - "What do prediction markets expect from Accenture's earnings this quarter?"
 
+Questions in any language work too — Claude maps the intent to the tools and
+queries Polymarket in English. For example, in French:
+
+- « Qu'attendent les marchés prédictifs de la prochaine décision de la Fed ? »
+
 Claude will call `search_markets`, disambiguate if needed, then
 `get_market_snapshot` (and optionally `get_price_history`) and present a table of
 probabilities with a short interpretation. Any external context (analyst

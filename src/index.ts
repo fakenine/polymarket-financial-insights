@@ -23,7 +23,7 @@ export function buildServer(deps: { gamma?: GammaClient; clob?: ClobClient } = {
     "search_markets",
     {
       description:
-        "Search Polymarket prediction markets (finance-focused) by keywords. Returns concise event candidates for disambiguation. Never guesses — returns all strong matches.",
+        "Search Polymarket prediction markets (finance-focused) by keywords. Works for questions in any language (e.g. French) — pass English keywords, since Polymarket content is in English. Returns concise event candidates for disambiguation. Never guesses — returns all strong matches.",
       inputSchema: searchMarketsSchema,
     },
     makeSearchMarketsHandler(gamma),
