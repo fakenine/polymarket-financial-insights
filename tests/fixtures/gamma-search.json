@@ -1,0 +1,18 @@
+{
+  "events": [
+    {
+      "id": "100",
+      "slug": "fed-decision-july-2026",
+      "title": "Fed decision July 2026",
+      "description": "Will the Fed cut rates at the July 2026 FOMC meeting?",
+      "volume": 1500000,
+      "liquidity": 50000,
+      "startDate": "2026-06-01T00:00:00Z",
+      "endDate": "2026-07-31T00:00:00Z",
+      "closed": false,
+      "active": true,
+      "markets": []
+    }
+  ],
+  "pagination": { "hasMore": false, "totalResults": 1 }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "100",
+  "slug": "fed-decision-july-2026",
+  "title": "Fed decision July 2026",
+  "description": "Will the Fed cut rates at the July 2026 FOMC meeting?",
+  "volume": 1500000,
+  "liquidity": 50000,
+  "startDate": "2026-06-01T00:00:00Z",
+  "endDate": "2026-07-31T00:00:00Z",
+  "closed": false,
+  "active": true,
+  "markets": [
+    {
+      "id": "200",
+      "question": "Will the Fed cut rates in July 2026?",
+      "outcomes": "[\"Yes\", \"No\"]",
+      "outcomePrices": "[\"0.28\", \"0.72\"]",
+      "clobTokenIds": "[\"111\", \"222\"]",
+      "enableOrderBook": true,
+      "volume": "1500000",
+      "liquidity": "50000",
+      "closed": false,
+      "endDate": "2026-07-31T00:00:00Z",
+      "groupItemTitle": "July 2026",
+      "resolutionSource": "Federal Reserve FOMC statement"
+    }
+  ]
+}
