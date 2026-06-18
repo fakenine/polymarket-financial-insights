@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { GammaClient } from "../polymarket/gammaClient.js";
 import type { RawEvent, SearchCandidate } from "../polymarket/types.js";
-import { normalizeVolume } from "../format/snapshot.js";
+import { eventStatus, normalizeVolume } from "../format/snapshot.js";
 
 export const searchMarketsSchema = {
   query: z
@@ -20,7 +20,7 @@ function toCandidate(ev: RawEvent): SearchCandidate {
     slug: ev.slug ?? "",
     eventId: ev.id,
     description,
-    status: ev.closed ? "closed" : "open",
+    status: eventStatus(ev.closed, ev.active),
     endDate: ev.endDate,
     volume: normalizeVolume(ev.volume),
   };

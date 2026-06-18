@@ -18,6 +18,16 @@ export class TtlCache<T> {
   }
 
   set(key: string, value: T): void {
-    this.store.set(key, { value, expires: this.now() + this.ttlMs });
+    const now = this.now();
+    // Sweep expired entries so distinct, never-re-requested keys don't accumulate.
+    for (const [k, entry] of this.store) {
+      if (now > entry.expires) this.store.delete(k);
+    }
+    this.store.set(key, { value, expires: now + this.ttlMs });
+  }
+
+  /** Number of entries currently held (including any not yet swept). */
+  get size(): number {
+    return this.store.size;
   }
 }

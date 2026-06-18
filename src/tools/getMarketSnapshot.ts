@@ -8,10 +8,12 @@ import type {
   MarketSnapshot,
   OutcomeSnapshot,
   PriceSeries,
+  PricePoint,
 } from "../polymarket/types.js";
 import {
   toProbabilities,
   compute24hChange,
+  eventStatus,
   normalizeVolume,
   parseStringArray,
 } from "../format/snapshot.js";
@@ -47,37 +49,52 @@ export function makeGetMarketSnapshotHandler(
     }
 
     const nowTs = Math.floor(now() / 1000);
+
+    // Build each market concurrently (one CLOB call per outcome). A failed
+    // price-history fetch degrades to an empty series rather than failing the
+    // whole snapshot. Markets with no parseable outcomes are dropped.
+    const built = await Promise.all(
+      (ev.markets ?? []).map(async (m) => {
+        const probs = toProbabilities(m.outcomes, m.outcomePrices);
+        if (probs.length === 0) return null;
+        const tokenIds = parseStringArray(m.clobTokenIds);
+
+        const histories = await Promise.all(
+          tokenIds.map((tokenId) =>
+            clob
+              .getPricesHistory(tokenId, {
+                interval: SNAPSHOT_INTERVAL,
+                fidelity: SNAPSHOT_FIDELITY,
+              })
+              .catch(() => [] as PricePoint[]),
+          ),
+        );
+
+        const outcomes: OutcomeSnapshot[] = probs.map((p, i) => ({
+          label: p.label,
+          probability: p.probability,
+          change24h: histories[i] ? compute24hChange(histories[i], nowTs) : null,
+        }));
+
+        const series: PriceSeries[] = [];
+        tokenIds.forEach((tokenId, i) => {
+          const points = histories[i];
+          if (points && points.length > 0) {
+            series.push({ tokenId, label: probs[i]?.label ?? `outcome ${i}`, points });
+          }
+        });
+
+        const market: MarketSnapshot = { marketId: m.id, question: m.question ?? "", outcomes };
+        return { market, series };
+      }),
+    );
+
     const markets: MarketSnapshot[] = [];
     const priceHistory: PriceSeries[] = [];
-
-    for (const m of ev.markets ?? []) {
-      const probs = toProbabilities(m.outcomes, m.outcomePrices);
-      const tokenIds = parseStringArray(m.clobTokenIds);
-
-      let change0: number | null = null;
-      if (tokenIds.length > 0) {
-        const points = await clob.getPricesHistory(tokenIds[0], {
-          interval: SNAPSHOT_INTERVAL,
-          fidelity: SNAPSHOT_FIDELITY,
-        });
-        change0 = compute24hChange(points, nowTs);
-        if (points.length > 0) {
-          priceHistory.push({
-            tokenId: tokenIds[0],
-            label: probs[0]?.label ?? "outcome 0",
-            points,
-          });
-        }
-      }
-
-      const outcomes: OutcomeSnapshot[] = probs.map((p, i) => ({
-        label: p.label,
-        probability: p.probability,
-        change24h:
-          i === 0 ? change0 : probs.length === 2 && change0 !== null ? -change0 : null,
-      }));
-
-      markets.push({ marketId: m.id, question: m.question ?? "", outcomes });
+    for (const b of built) {
+      if (!b) continue;
+      markets.push(b.market);
+      priceHistory.push(...b.series);
     }
 
     const snapshot: EventSnapshot = {
@@ -85,7 +102,7 @@ export function makeGetMarketSnapshotHandler(
       slug: ev.slug ?? "",
       title: ev.title ?? "",
       url: ev.slug ? `https://polymarket.com/event/${ev.slug}` : "",
-      status: ev.closed ? "closed" : "open",
+      status: eventStatus(ev.closed, ev.active),
       endDate: ev.endDate,
       resolutionSource: firstResolutionSource(ev),
       volume: normalizeVolume(ev.volume),

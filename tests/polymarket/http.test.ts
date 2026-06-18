@@ -44,4 +44,11 @@ describe("getJson", () => {
     );
     expect(fetchMock).toHaveBeenCalledTimes(2); // initial + 1 retry
   });
+
+  it("always throws a PolymarketApiError, never undefined, even with retries < 0", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    await expect(getJson("https://x.test/a", { retries: -1 })).rejects.toBeInstanceOf(
+      PolymarketApiError,
+    );
+  });
 });

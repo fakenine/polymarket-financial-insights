@@ -52,5 +52,5 @@ export async function getJson<T>(url: string, opts: Opts = {}): Promise<T> {
       if (!isRetryable(lastErr)) throw lastErr;
     }
   }
-  throw lastErr;
+  throw lastErr ?? new PolymarketApiError("network", null, `Request never attempted for ${url}`);
 }

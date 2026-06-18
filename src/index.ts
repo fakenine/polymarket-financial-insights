@@ -1,3 +1,6 @@
+#!/usr/bin/env node
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { GammaClient } from "./polymarket/gammaClient.js";
@@ -9,6 +12,7 @@ import {
   makeGetMarketSnapshotHandler,
 } from "./tools/getMarketSnapshot.js";
 import { getPriceHistorySchema, makeGetPriceHistoryHandler } from "./tools/getPriceHistory.js";
+import { safeHandler } from "./tools/safeHandler.js";
 
 export function buildServer(deps: { gamma?: GammaClient; clob?: ClobClient } = {}): McpServer {
   const gamma = deps.gamma ?? new GammaClient({ cache: new TtlCache(60_000) });
@@ -26,7 +30,7 @@ export function buildServer(deps: { gamma?: GammaClient; clob?: ClobClient } = {
         "Search Polymarket prediction markets (finance-focused) by keywords. Works for questions in any language (e.g. French) — pass English keywords, since Polymarket content is in English. Returns concise event candidates for disambiguation. Never guesses — returns all strong matches.",
       inputSchema: searchMarketsSchema,
     },
-    makeSearchMarketsHandler(gamma),
+    safeHandler(makeSearchMarketsHandler(gamma)),
   );
 
   server.registerTool(
@@ -36,7 +40,7 @@ export function buildServer(deps: { gamma?: GammaClient; clob?: ClobClient } = {
         "Aggregated snapshot for one event: per-outcome implied probabilities, 24h change, volume/liquidity, resolution source, status, URL, and a default price-history window. Closed events report final resolution, not a live prediction.",
       inputSchema: getMarketSnapshotSchema,
     },
-    makeGetMarketSnapshotHandler(gamma, clob),
+    safeHandler(makeGetMarketSnapshotHandler(gamma, clob)),
   );
 
   server.registerTool(
@@ -46,7 +50,7 @@ export function buildServer(deps: { gamma?: GammaClient; clob?: ClobClient } = {
         "Custom-window price history for a CLOB token id (from a snapshot's priceHistory entries). Use to spot moves over time.",
       inputSchema: getPriceHistorySchema,
     },
-    makeGetPriceHistoryHandler(clob),
+    safeHandler(makeGetPriceHistoryHandler(clob)),
   );
 
   return server;
@@ -58,8 +62,10 @@ async function main() {
   await server.connect(transport);
 }
 
-// Run only when executed directly (not when imported by tests).
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+// Run only when executed directly (not when imported by tests). realpathSync
+// resolves the bin symlink npm creates, so the guard holds when launched via
+// the installed `polymarket-financial-insights` command, not just `node dist/index.js`.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

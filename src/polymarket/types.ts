@@ -8,7 +8,7 @@ export interface SearchCandidate {
   slug: string;
   eventId: string;
   description: string;
-  status: "open" | "closed";
+  status: "open" | "closed" | "paused";
   endDate: string | null;
   volume: number | null;
 }
@@ -36,7 +36,7 @@ export interface EventSnapshot {
   slug: string;
   title: string;
   url: string;
-  status: "open" | "closed";
+  status: "open" | "closed" | "paused";
   endDate: string | null;
   resolutionSource: string | null;
   volume: number | null;
