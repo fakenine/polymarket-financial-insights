@@ -1,0 +1,59 @@
+{
+  "id": "300",
+  "slug": "fed-july-2026-bps",
+  "title": "Fed July 2026 rate decision",
+  "description": "How much will the FOMC change the target range in July 2026?",
+  "volume": 4000000,
+  "liquidity": 120000,
+  "endDate": "2026-07-31T00:00:00Z",
+  "closed": false,
+  "active": true,
+  "negRisk": true,
+  "markets": [
+    {
+      "id": "301",
+      "question": "Fed holds in July 2026?",
+      "description": "Resolves YES if the FOMC leaves the target range unchanged.",
+      "outcomes": "[\"Yes\", \"No\"]",
+      "outcomePrices": "[\"0.6\", \"0.4\"]",
+      "clobTokenIds": "[\"a1\", \"a2\"]",
+      "volume24hr": 200000,
+      "spread": 0.01,
+      "oneDayPriceChange": 0.02,
+      "oneWeekPriceChange": 0.05,
+      "closed": false,
+      "groupItemTitle": "Hold",
+      "resolutionSource": "FOMC statement"
+    },
+    {
+      "id": "302",
+      "question": "Fed cuts 25 bps in July 2026?",
+      "description": "Resolves YES if the FOMC lowers the range by 25 bps.",
+      "outcomes": "[\"Yes\", \"No\"]",
+      "outcomePrices": "[\"0.3\", \"0.7\"]",
+      "clobTokenIds": "[\"b1\", \"b2\"]",
+      "volume24hr": 150000,
+      "spread": 0.02,
+      "oneDayPriceChange": -0.01,
+      "oneWeekPriceChange": -0.03,
+      "closed": false,
+      "groupItemTitle": "Cut 25 bps",
+      "resolutionSource": "FOMC statement"
+    },
+    {
+      "id": "303",
+      "question": "Fed cuts 50 bps in July 2026?",
+      "description": "Resolves YES if the FOMC lowers the range by 50 bps.",
+      "outcomes": "[\"Yes\", \"No\"]",
+      "outcomePrices": "[\"0.1\", \"0.9\"]",
+      "clobTokenIds": "[\"c1\", \"c2\"]",
+      "volume24hr": 9000,
+      "spread": 0.06,
+      "oneDayPriceChange": 0.0,
+      "oneWeekPriceChange": 0.0,
+      "closed": false,
+      "groupItemTitle": "Cut 50 bps",
+      "resolutionSource": "FOMC statement"
+    }
+  ]
+}

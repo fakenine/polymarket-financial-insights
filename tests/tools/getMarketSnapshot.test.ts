@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { makeGetMarketSnapshotHandler } from "../../src/tools/getMarketSnapshot.js";
 import type { RawEvent } from "../../src/polymarket/types.js";
 import eventFixture from "../fixtures/gamma-event.json" with { type: "json" };
+import ladderFixture from "../fixtures/gamma-ladder.json" with { type: "json" };
 
 function fakeGamma(ev: RawEvent | null) {
   return { getEventByIdOrSlug: async () => ev } as any;
@@ -50,5 +51,20 @@ describe("get_market_snapshot handler", () => {
     const handler = makeGetMarketSnapshotHandler(fakeGamma(null));
     const res = await handler({ eventIdOrSlug: "nope" });
     expect(JSON.parse(res.content[0].text).message).toMatch(/no market found/i);
+  });
+
+  it("collapses a negRisk event into a sorted ladder of rungs", async () => {
+    const handler = makeGetMarketSnapshotHandler(fakeGamma(ladderFixture as unknown as RawEvent));
+    const brief = JSON.parse((await handler({ eventIdOrSlug: "300" })).content[0].text);
+
+    expect(brief.kind).toBe("ladder");
+    expect(brief.outcomes).toBeUndefined();
+    expect(brief.markets).toBeUndefined();
+    expect(brief.resolutionRules).toMatch(/target range in July 2026/i);
+
+    expect(brief.ladder.map((r: any) => r.label)).toEqual(["Hold", "Cut 25 bps", "Cut 50 bps"]);
+    expect(brief.ladder[0]).toMatchObject({ probability: 0.6, change7d: 0.05, trend: "rising" });
+    // thin rung: spread 0.06 wide => low reliability
+    expect(brief.ladder[2]).toMatchObject({ probability: 0.1, reliability: "low" });
   });
 });

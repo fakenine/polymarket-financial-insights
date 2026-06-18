@@ -55,6 +55,14 @@ function buildOutcomes(m: RawMarket): BriefOutcome[] {
   });
 }
 
+/** For a negRisk event, take each market's first ("Yes") outcome as a rung,
+ *  relabel it with the market's groupItemTitle, and sort by probability desc. */
+function buildLadder(built: { raw: RawMarket; outcomes: BriefOutcome[] }[]): BriefOutcome[] {
+  return built
+    .map(({ raw, outcomes }) => ({ ...outcomes[0], label: raw.groupItemTitle ?? outcomes[0].label }))
+    .sort((a, b) => b.probability - a.probability);
+}
+
 export function makeGetMarketSnapshotHandler(gamma: GammaClient) {
   return async (args: { eventIdOrSlug: string }) => {
     const ev = await gamma.getEventByIdOrSlug(args.eventIdOrSlug);
@@ -89,7 +97,16 @@ export function makeGetMarketSnapshotHandler(gamma: GammaClient) {
     };
 
     let brief: EventBrief;
-    if (built.length === 1) {
+    if (ev.negRisk === true && built.length > 1) {
+      const ladder = buildLadder(built);
+      brief = {
+        ...base,
+        kind: "ladder",
+        resolutionRules: ev.description ?? null,
+        resolvedOutcome: status === "closed" ? resolvedLabel(ladder) : null,
+        ladder,
+      };
+    } else if (built.length === 1) {
       const only = built[0];
       brief = {
         ...base,
