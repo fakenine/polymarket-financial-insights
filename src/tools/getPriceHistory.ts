@@ -6,7 +6,7 @@ export const getPriceHistorySchema = {
   tokenId: z
     .string()
     .min(1)
-    .describe("CLOB asset/token id (from a get_market_snapshot priceHistory entry)."),
+    .describe("CLOB asset/token id (from a get_market_snapshot outcome's tokenId field)."),
   interval: z
     .enum(["1h", "6h", "1d", "1w", "max", "all"])
     .optional()

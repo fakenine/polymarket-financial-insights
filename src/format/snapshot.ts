@@ -1,4 +1,4 @@
-import type { Reliability, TrendDir } from "../polymarket/types.js";
+import type { Reliability, TrendDir, PricePoint } from "../polymarket/types.js";
 
 /** Parse Gamma's JSON-encoded string arrays (e.g. '["Yes","No"]'). Never throws. */
 export function parseStringArray(raw: string | null | undefined): string[] {
@@ -74,7 +74,7 @@ export function trendFromChange(change7d: number | null): TrendDir {
 }
 
 /** Population standard deviation of a price series. Null with <2 points. */
-export function volatility(points: { t: number; p: number }[]): number | null {
+export function volatility(points: PricePoint[]): number | null {
   if (points.length < 2) return null;
   const mean = points.reduce((s, pt) => s + pt.p, 0) / points.length;
   const variance = points.reduce((s, pt) => s + (pt.p - mean) ** 2, 0) / points.length;

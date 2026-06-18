@@ -9,6 +9,7 @@ import type {
 } from "../polymarket/types.js";
 import {
   toProbabilities,
+  parseStringArray,
   eventStatus,
   normalizeVolume,
   classifyReliability,
@@ -38,6 +39,7 @@ function buildOutcomes(m: RawMarket): BriefOutcome[] {
   const c1 = normalizeVolume(m.oneDayPriceChange);
   const c7 = normalizeVolume(m.oneWeekPriceChange);
   const binary = probs.length === 2;
+  const tokenIds = parseStringArray(m.clobTokenIds);
   return probs.map((p, i) => {
     const sign = i === 0 ? 1 : binary ? -1 : null;
     const change1d = sign === null || c1 === null ? null : c1 * sign;
@@ -51,6 +53,7 @@ function buildOutcomes(m: RawMarket): BriefOutcome[] {
       reliability,
       spread,
       volume24h,
+      tokenId: tokenIds[i] ?? null,
     };
   });
 }
@@ -122,12 +125,11 @@ export function makeGetMarketSnapshotHandler(gamma: GammaClient) {
         resolutionRules: raw.description ?? null,
         outcomes,
       }));
-      const flat = built.flatMap((b) => b.outcomes);
       brief = {
         ...base,
         kind: "grouped",
         resolutionRules: ev.description ?? null,
-        resolvedOutcome: status === "closed" ? resolvedLabel(flat) : null,
+        resolvedOutcome: null,
         markets,
       };
     }

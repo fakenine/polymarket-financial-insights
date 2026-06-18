@@ -3,6 +3,7 @@ import { makeGetMarketSnapshotHandler } from "../../src/tools/getMarketSnapshot.
 import type { RawEvent } from "../../src/polymarket/types.js";
 import eventFixture from "../fixtures/gamma-event.json" with { type: "json" };
 import ladderFixture from "../fixtures/gamma-ladder.json" with { type: "json" };
+import groupedFixture from "../fixtures/gamma-grouped.json" with { type: "json" };
 
 function fakeGamma(ev: RawEvent | null) {
   return { getEventByIdOrSlug: async () => ev } as any;
@@ -32,6 +33,13 @@ describe("get_market_snapshot handler", () => {
     });
     // complementary outcome's change is negated
     expect(no).toMatchObject({ label: "No", probability: 0.72, change7d: -0.08, trend: "falling" });
+
+    // token ids are surfaced per outcome
+    expect(yes.tokenId).toBe("111");
+    expect(no.tokenId).toBe("222");
+
+    // 1d change: fixture has oneDayPriceChange 0.03; No side is negated
+    expect(no.change1d).toBeCloseTo(-0.03, 6);
 
     // the brief carries no price-history payload
     expect(brief.priceHistory).toBeUndefined();
@@ -66,5 +74,28 @@ describe("get_market_snapshot handler", () => {
     expect(brief.ladder[0]).toMatchObject({ probability: 0.6, change7d: 0.05, trend: "rising" });
     // thin rung: spread 0.06 wide => low reliability
     expect(brief.ladder[2]).toMatchObject({ probability: 0.1, reliability: "low" });
+  });
+
+  it("emits a grouped brief for a multi-market non-negRisk event", async () => {
+    const handler = makeGetMarketSnapshotHandler(fakeGamma(groupedFixture as unknown as RawEvent));
+    const brief = JSON.parse((await handler({ eventIdOrSlug: "400" })).content[0].text);
+    expect(brief.kind).toBe("grouped");
+    expect(brief.outcomes).toBeUndefined();
+    expect(brief.ladder).toBeUndefined();
+    expect(brief.markets).toHaveLength(2);
+    expect(brief.markets[0]).toMatchObject({ marketId: "500", question: expect.any(String) });
+    expect(brief.markets[0].resolutionRules).toMatch(/Apple/i);
+    expect(brief.markets[0].outcomes[0].tokenId).toBe("d1");
+  });
+
+  it("does not synthesize a single winner for a closed grouped event", async () => {
+    const closed = JSON.parse(JSON.stringify(groupedFixture));
+    closed.closed = true;
+    closed.markets[0].outcomePrices = '["1", "0"]';
+    const handler = makeGetMarketSnapshotHandler(fakeGamma(closed as RawEvent));
+    const brief = JSON.parse((await handler({ eventIdOrSlug: "400" })).content[0].text);
+    expect(brief.kind).toBe("grouped");
+    expect(brief.status).toBe("closed");
+    expect(brief.resolvedOutcome).toBeNull();
   });
 });

@@ -47,7 +47,7 @@ export function buildServer(deps: { gamma?: GammaClient; clob?: ClobClient } = {
     "get_price_history",
     {
       description:
-        "Custom-window price history for a CLOB token id (from a snapshot's priceHistory entries). Use to spot moves over time.",
+        "Custom-window price history for a CLOB token id (from a snapshot outcome's tokenId field). Use to spot moves over time.",
       inputSchema: getPriceHistorySchema,
     },
     safeHandler(makeGetPriceHistoryHandler(clob)),

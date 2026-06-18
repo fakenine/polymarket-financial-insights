@@ -1,0 +1,44 @@
+{
+  "id": "400",
+  "slug": "q3-2026-earnings-beats",
+  "title": "Q3 2026 earnings beats",
+  "description": "Which megacaps beat consensus EPS in Q3 2026?",
+  "volume": 3000000,
+  "liquidity": 100000,
+  "endDate": "2026-10-31T00:00:00Z",
+  "closed": false,
+  "active": true,
+  "negRisk": false,
+  "markets": [
+    {
+      "id": "500",
+      "question": "Will Apple beat EPS consensus in Q3 2026?",
+      "description": "Resolves YES if Apple reported Q3 2026 EPS exceeds the consensus estimate.",
+      "outcomes": "[\"Yes\", \"No\"]",
+      "outcomePrices": "[\"0.7\", \"0.3\"]",
+      "clobTokenIds": "[\"d1\", \"d2\"]",
+      "volume24hr": 80000,
+      "spread": 0.01,
+      "oneDayPriceChange": 0.01,
+      "oneWeekPriceChange": 0.04,
+      "closed": false,
+      "groupItemTitle": "Apple",
+      "resolutionSource": "Company earnings release"
+    },
+    {
+      "id": "501",
+      "question": "Will Tesla beat EPS consensus in Q3 2026?",
+      "description": "Resolves YES if Tesla reported Q3 2026 EPS exceeds the consensus estimate.",
+      "outcomes": "[\"Yes\", \"No\"]",
+      "outcomePrices": "[\"0.45\", \"0.55\"]",
+      "clobTokenIds": "[\"e1\", \"e2\"]",
+      "volume24hr": 60000,
+      "spread": 0.02,
+      "oneDayPriceChange": -0.01,
+      "oneWeekPriceChange": 0.03,
+      "closed": false,
+      "groupItemTitle": "Tesla",
+      "resolutionSource": "Company earnings release"
+    }
+  ]
+}

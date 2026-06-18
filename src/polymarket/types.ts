@@ -25,6 +25,7 @@ export interface BriefOutcome {
   reliability: Reliability;
   spread: number | null;
   volume24h: number | null;
+  tokenId: string | null;
 }
 
 export interface BriefMarket {
