@@ -24,6 +24,7 @@ describe("get_price_history handler", () => {
     expect(parsed.tokenId).toBe("111");
     expect(parsed.interval).toBe("1d");
     expect(parsed.points).toHaveLength(2);
+    expect(parsed.volatility).toBeCloseTo(0.05, 6); // stdev of [0.1, 0.2]
   });
 
   it("passes interval and fidelity through to the client", async () => {
@@ -38,6 +39,7 @@ describe("get_price_history handler", () => {
     const res = await handler({ tokenId: "111" });
     const parsed = JSON.parse(res.content[0].text);
     expect(parsed.points).toEqual([]);
+    expect(parsed.volatility).toBeNull();
     expect(parsed.message).toMatch(/no price history/i);
   });
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ClobClient } from "../polymarket/clobClient.js";
+import { volatility } from "../format/snapshot.js";
 
 export const getPriceHistorySchema = {
   tokenId: z
@@ -27,8 +28,8 @@ export function makeGetPriceHistoryHandler(clob: ClobClient) {
     });
     const payload =
       points.length === 0
-        ? { tokenId: args.tokenId, interval, points, message: "No price history returned for this token." }
-        : { tokenId: args.tokenId, interval, points };
+        ? { tokenId: args.tokenId, interval, points, volatility: null, message: "No price history returned for this token." }
+        : { tokenId: args.tokenId, interval, points, volatility: volatility(points) };
     return { content: [{ type: "text" as const, text: JSON.stringify(payload) }] };
   };
 }
