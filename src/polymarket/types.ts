@@ -1,3 +1,6 @@
+export type Reliability = "high" | "moderate" | "low";
+export type TrendDir = "rising" | "falling" | "steady";
+
 export interface PricePoint {
   t: number; // unix seconds
   p: number; // price / implied probability, 0..1

@@ -5,6 +5,10 @@ import {
   compute24hChange,
   eventStatus,
   normalizeVolume,
+  classifyReliability,
+  trendFromChange,
+  volatility,
+  resolvedLabel,
 } from "../../src/format/snapshot.js";
 
 describe("parseStringArray", () => {
@@ -77,5 +81,52 @@ describe("normalizeVolume", () => {
   it("returns null for missing/non-numeric", () => {
     expect(normalizeVolume(null)).toBeNull();
     expect(normalizeVolume("abc")).toBeNull();
+  });
+});
+
+describe("classifyReliability", () => {
+  it("is high only when spread tight AND volume active", () => {
+    expect(classifyReliability(0.02, 50_000)).toBe("high"); // boundaries inclusive
+    expect(classifyReliability(0.001, 2_000_000)).toBe("high");
+  });
+  it("is low when spread wide OR volume stale OR any input missing", () => {
+    expect(classifyReliability(0.06, 1_000_000)).toBe("low"); // wide
+    expect(classifyReliability(0.001, 999)).toBe("low"); // stale
+    expect(classifyReliability(null, 1_000_000)).toBe("low");
+    expect(classifyReliability(0.001, null)).toBe("low");
+  });
+  it("is moderate in between", () => {
+    expect(classifyReliability(0.05, 60_000)).toBe("moderate"); // not tight, not wide
+    expect(classifyReliability(0.001, 1_000)).toBe("moderate"); // active? no (quiet), tight yes
+  });
+});
+
+describe("trendFromChange", () => {
+  it("classifies rising/falling/steady with a 0.01 deadband", () => {
+    expect(trendFromChange(0.02)).toBe("rising");
+    expect(trendFromChange(-0.02)).toBe("falling");
+    expect(trendFromChange(0.01)).toBe("steady"); // deadband edge
+    expect(trendFromChange(-0.01)).toBe("steady");
+    expect(trendFromChange(null)).toBe("steady");
+  });
+});
+
+describe("volatility", () => {
+  it("is the population stdev of the price series", () => {
+    expect(volatility([{ t: 1, p: 0.2 }, { t: 2, p: 0.4 }])).toBeCloseTo(0.1, 6);
+  });
+  it("is null with fewer than 2 points", () => {
+    expect(volatility([{ t: 1, p: 0.2 }])).toBeNull();
+    expect(volatility([])).toBeNull();
+  });
+});
+
+describe("resolvedLabel", () => {
+  it("returns the label of the outcome pinned to ~1", () => {
+    expect(resolvedLabel([{ label: "Yes", probability: 1 }, { label: "No", probability: 0 }])).toBe("Yes");
+    expect(resolvedLabel([{ label: "Yes", probability: 0.995 }, { label: "No", probability: 0.005 }])).toBe("Yes");
+  });
+  it("returns null when nothing is resolved", () => {
+    expect(resolvedLabel([{ label: "Yes", probability: 0.6 }, { label: "No", probability: 0.4 }])).toBeNull();
   });
 });

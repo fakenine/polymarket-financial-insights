@@ -1,4 +1,4 @@
-import type { PricePoint } from "../polymarket/types.js";
+import type { PricePoint, Reliability, TrendDir } from "../polymarket/types.js";
 
 /** Parse Gamma's JSON-encoded string arrays (e.g. '["Yes","No"]'). Never throws. */
 export function parseStringArray(raw: string | null | undefined): string[] {
@@ -60,4 +60,46 @@ export function normalizeVolume(raw: string | number | null | undefined): number
   if (raw === null || raw === undefined) return null;
   const n = typeof raw === "number" ? raw : Number.parseFloat(raw);
   return Number.isNaN(n) ? null : n;
+}
+
+const SPREAD_TIGHT = 0.02;
+const SPREAD_WIDE = 0.05;
+const VOL_ACTIVE = 50_000;
+const VOL_STALE = 1_000;
+const TREND_DEADBAND = 0.01;
+
+/** Composite tradability flag from bid-ask spread and 24h volume. Conservative:
+ *  missing inputs => "low" (never claim high confidence on incomplete data). */
+export function classifyReliability(
+  spread: number | null,
+  volume24h: number | null,
+): Reliability {
+  if (spread === null || volume24h === null) return "low";
+  if (spread > SPREAD_WIDE || volume24h < VOL_STALE) return "low";
+  if (spread <= SPREAD_TIGHT && volume24h >= VOL_ACTIVE) return "high";
+  return "moderate";
+}
+
+/** Direction of a 7-day price change, with a deadband so tiny drift reads steady. */
+export function trendFromChange(change7d: number | null): TrendDir {
+  if (change7d === null) return "steady";
+  if (change7d > TREND_DEADBAND) return "rising";
+  if (change7d < -TREND_DEADBAND) return "falling";
+  return "steady";
+}
+
+/** Population standard deviation of a price series. Null with <2 points. */
+export function volatility(points: { t: number; p: number }[]): number | null {
+  if (points.length < 2) return null;
+  const mean = points.reduce((s, pt) => s + pt.p, 0) / points.length;
+  const variance = points.reduce((s, pt) => s + (pt.p - mean) ** 2, 0) / points.length;
+  return Math.sqrt(variance);
+}
+
+/** Label of the outcome resolved to ~1, or null if none. */
+export function resolvedLabel(
+  outcomes: { label: string; probability: number }[],
+): string | null {
+  const won = outcomes.find((o) => o.probability >= 0.99);
+  return won ? won.label : null;
 }
