@@ -1,21 +1,19 @@
 import { z } from "zod";
 import type { GammaClient } from "../polymarket/gammaClient.js";
-import type { ClobClient } from "../polymarket/clobClient.js";
 import type {
   RawEvent,
   RawMarket,
-  EventSnapshot,
-  MarketSnapshot,
-  OutcomeSnapshot,
-  PriceSeries,
-  PricePoint,
+  EventBrief,
+  BriefOutcome,
+  BriefMarket,
 } from "../polymarket/types.js";
 import {
   toProbabilities,
-  compute24hChange,
   eventStatus,
   normalizeVolume,
-  parseStringArray,
+  classifyReliability,
+  trendFromChange,
+  resolvedLabel,
 } from "../format/snapshot.js";
 
 export const getMarketSnapshotSchema = {
@@ -25,14 +23,39 @@ export const getMarketSnapshotSchema = {
     .describe("Polymarket event id or slug (from a search_markets candidate)."),
 };
 
-const SNAPSHOT_INTERVAL = "1w";
-const SNAPSHOT_FIDELITY = 60;
+const DISCLAIMER =
+  "Polymarket prices reflect crowd betting and sentiment, not guaranteed forecasts. Treat as one input among others, not a prediction.";
 
-export function makeGetMarketSnapshotHandler(
-  gamma: GammaClient,
-  clob: ClobClient,
-  now: () => number = Date.now,
-) {
+/** Build the per-outcome rows for one market. Trust signals are market-level
+ *  (same on each outcome); the 7d/1d change is the market's (Yes-side) move, so
+ *  for a 2-outcome market the complementary outcome's change is negated. */
+function buildOutcomes(m: RawMarket): BriefOutcome[] {
+  const probs = toProbabilities(m.outcomes, m.outcomePrices);
+  if (probs.length === 0) return [];
+  const spread = normalizeVolume(m.spread);
+  const volume24h = normalizeVolume(m.volume24hr);
+  const reliability = classifyReliability(spread, volume24h);
+  const c1 = normalizeVolume(m.oneDayPriceChange);
+  const c7 = normalizeVolume(m.oneWeekPriceChange);
+  const binary = probs.length === 2;
+  return probs.map((p, i) => {
+    const sign = i === 0 ? 1 : binary ? -1 : null;
+    const change1d = sign === null || c1 === null ? null : c1 * sign;
+    const change7d = sign === null || c7 === null ? null : c7 * sign;
+    return {
+      label: p.label,
+      probability: p.probability,
+      change1d,
+      change7d,
+      trend: trendFromChange(change7d),
+      reliability,
+      spread,
+      volume24h,
+    };
+  });
+}
+
+export function makeGetMarketSnapshotHandler(gamma: GammaClient) {
   return async (args: { eventIdOrSlug: string }) => {
     const ev = await gamma.getEventByIdOrSlug(args.eventIdOrSlug);
     if (!ev) {
@@ -40,82 +63,58 @@ export function makeGetMarketSnapshotHandler(
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify({
-              message: `No market found for "${args.eventIdOrSlug}".`,
-            }),
+            text: JSON.stringify({ message: `No market found for "${args.eventIdOrSlug}".` }),
           },
         ],
       };
     }
 
-    const nowTs = Math.floor(now() / 1000);
-
-    // Build each market concurrently (one CLOB call per outcome). A failed
-    // price-history fetch degrades to an empty series rather than failing the
-    // whole snapshot. Markets with no parseable outcomes are dropped.
-    const built = await Promise.all(
-      (ev.markets ?? []).map(async (m) => {
-        const probs = toProbabilities(m.outcomes, m.outcomePrices);
-        if (probs.length === 0) return null;
-        const tokenIds = parseStringArray(m.clobTokenIds);
-
-        const histories = await Promise.all(
-          tokenIds.map((tokenId) =>
-            clob
-              .getPricesHistory(tokenId, {
-                interval: SNAPSHOT_INTERVAL,
-                fidelity: SNAPSHOT_FIDELITY,
-              })
-              .catch(() => [] as PricePoint[]),
-          ),
-        );
-
-        const outcomes: OutcomeSnapshot[] = probs.map((p, i) => ({
-          label: p.label,
-          probability: p.probability,
-          change24h: histories[i] ? compute24hChange(histories[i], nowTs) : null,
-        }));
-
-        const series: PriceSeries[] = [];
-        tokenIds.forEach((tokenId, i) => {
-          const points = histories[i];
-          if (points && points.length > 0) {
-            series.push({ tokenId, label: probs[i]?.label ?? `outcome ${i}`, points });
-          }
-        });
-
-        const market: MarketSnapshot = { marketId: m.id, question: m.question ?? "", outcomes };
-        return { market, series };
-      }),
+    const status = eventStatus(ev.closed, ev.active);
+    const rawMarkets = (ev.markets ?? []).filter(
+      (m) => toProbabilities(m.outcomes, m.outcomePrices).length > 0,
     );
+    const built = rawMarkets.map((m) => ({ raw: m, outcomes: buildOutcomes(m) }));
 
-    const markets: MarketSnapshot[] = [];
-    const priceHistory: PriceSeries[] = [];
-    for (const b of built) {
-      if (!b) continue;
-      markets.push(b.market);
-      priceHistory.push(...b.series);
-    }
-
-    const snapshot: EventSnapshot = {
+    const base: EventBrief = {
       eventId: ev.id,
       slug: ev.slug ?? "",
       title: ev.title ?? "",
       url: ev.slug ? `https://polymarket.com/event/${ev.slug}` : "",
-      status: eventStatus(ev.closed, ev.active),
+      status,
       endDate: ev.endDate,
-      resolutionSource: firstResolutionSource(ev),
-      volume: normalizeVolume(ev.volume),
-      liquidity: normalizeVolume(ev.liquidity),
-      markets,
-      priceHistory,
+      kind: "binary",
+      resolutionRules: null,
+      resolvedOutcome: null,
+      disclaimer: DISCLAIMER,
     };
 
-    return { content: [{ type: "text" as const, text: JSON.stringify(snapshot, null, 2) }] };
-  };
-}
+    let brief: EventBrief;
+    if (built.length === 1) {
+      const only = built[0];
+      brief = {
+        ...base,
+        kind: "binary",
+        resolutionRules: only.raw.description ?? ev.description ?? null,
+        resolvedOutcome: status === "closed" ? resolvedLabel(only.outcomes) : null,
+        outcomes: only.outcomes,
+      };
+    } else {
+      const markets: BriefMarket[] = built.map(({ raw, outcomes }) => ({
+        marketId: raw.id,
+        question: raw.question ?? "",
+        resolutionRules: raw.description ?? null,
+        outcomes,
+      }));
+      const flat = built.flatMap((b) => b.outcomes);
+      brief = {
+        ...base,
+        kind: "grouped",
+        resolutionRules: ev.description ?? null,
+        resolvedOutcome: status === "closed" ? resolvedLabel(flat) : null,
+        markets,
+      };
+    }
 
-function firstResolutionSource(ev: RawEvent): string | null {
-  const m = (ev.markets ?? []).find((mk: RawMarket) => mk.resolutionSource);
-  return m?.resolutionSource ?? null;
+    return { content: [{ type: "text" as const, text: JSON.stringify(brief, null, 2) }] };
+  };
 }

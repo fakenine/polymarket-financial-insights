@@ -37,10 +37,10 @@ export function buildServer(deps: { gamma?: GammaClient; clob?: ClobClient } = {
     "get_market_snapshot",
     {
       description:
-        "Aggregated snapshot for one event: per-outcome implied probabilities, 24h change, volume/liquidity, resolution source, status, URL, and a default price-history window. Closed events report final resolution, not a live prediction.",
+        "Curated 'meeting brief' for one event: headline implied probabilities, 7d/1d trend, a reliability flag (high/moderate/low) from spread + 24h volume, exact resolution rules, status, URL, and a disclaimer. Lean by design — use get_price_history for charts. Closed events report the resolved winner, not a live prediction.",
       inputSchema: getMarketSnapshotSchema,
     },
-    safeHandler(makeGetMarketSnapshotHandler(gamma, clob)),
+    safeHandler(makeGetMarketSnapshotHandler(gamma)),
   );
 
   server.registerTool(

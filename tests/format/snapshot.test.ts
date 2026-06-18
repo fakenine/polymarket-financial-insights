@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   parseStringArray,
   toProbabilities,
-  compute24hChange,
   eventStatus,
   normalizeVolume,
   classifyReliability,
@@ -32,30 +31,6 @@ describe("toProbabilities", () => {
   it("returns [] when lengths mismatch or input missing", () => {
     expect(toProbabilities('["Yes", "No"]', '["0.62"]')).toEqual([]);
     expect(toProbabilities(null, null)).toEqual([]);
-  });
-});
-
-describe("compute24hChange", () => {
-  const now = 1_000_000; // arbitrary unix seconds
-  it("returns latest minus the point closest to 24h ago", () => {
-    const history = [
-      { t: now - 90_000, p: 0.1 }, // older than 24h
-      { t: now - 86_400, p: 0.12 }, // ~24h ago
-      { t: now - 3_600, p: 0.3 },
-      { t: now, p: 0.28 }, // latest
-    ];
-    expect(compute24hChange(history, now)).toBeCloseTo(0.16, 5); // 0.28 - 0.12
-  });
-  it("returns null with fewer than 2 points", () => {
-    expect(compute24hChange([{ t: now, p: 0.5 }], now)).toBeNull();
-    expect(compute24hChange([], now)).toBeNull();
-  });
-  it("returns null when no point is near 24h ago (history too short)", () => {
-    const history = [
-      { t: now - 3_600, p: 0.2 }, // ~1h old, far from 24h-ago target
-      { t: now, p: 0.25 },
-    ];
-    expect(compute24hChange(history, now)).toBeNull();
   });
 });
 

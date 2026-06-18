@@ -16,36 +16,38 @@ export interface SearchCandidate {
   volume: number | null;
 }
 
-export interface OutcomeSnapshot {
+export interface BriefOutcome {
   label: string;
   probability: number;
-  change24h: number | null;
+  change1d: number | null;
+  change7d: number | null;
+  trend: TrendDir;
+  reliability: Reliability;
+  spread: number | null;
+  volume24h: number | null;
 }
 
-export interface PriceSeries {
-  tokenId: string;
-  label: string;
-  points: PricePoint[];
-}
-
-export interface MarketSnapshot {
+export interface BriefMarket {
   marketId: string;
   question: string;
-  outcomes: OutcomeSnapshot[];
+  resolutionRules: string | null;
+  outcomes: BriefOutcome[];
 }
 
-export interface EventSnapshot {
+export interface EventBrief {
   eventId: string;
   slug: string;
   title: string;
   url: string;
   status: "open" | "closed" | "paused";
   endDate: string | null;
-  resolutionSource: string | null;
-  volume: number | null;
-  liquidity: number | null;
-  markets: MarketSnapshot[];
-  priceHistory: PriceSeries[];
+  kind: "binary" | "ladder" | "grouped";
+  resolutionRules: string | null;
+  resolvedOutcome: string | null;
+  disclaimer: string;
+  outcomes?: BriefOutcome[]; // kind === "binary"
+  ladder?: BriefOutcome[]; // kind === "ladder" (rungs)
+  markets?: BriefMarket[]; // kind === "grouped"
 }
 
 // ---- Raw Gamma/CLOB API shapes (only fields we read) ----
@@ -53,12 +55,22 @@ export interface EventSnapshot {
 export interface RawMarket {
   id: string;
   question: string | null;
+  description: string | null;
   outcomes: string | null; // JSON-encoded string array
   outcomePrices: string | null; // JSON-encoded string array
   clobTokenIds: string | null; // JSON-encoded string array
   enableOrderBook: boolean | null;
   volume: string | null;
   liquidity: string | null;
+  spread: number | null;
+  bestBid: number | null;
+  bestAsk: number | null;
+  lastTradePrice: number | null;
+  volume24hr: number | null;
+  oneDayPriceChange: number | null;
+  oneWeekPriceChange: number | null;
+  oneMonthPriceChange: number | null;
+  liquidityNum: number | null;
   closed: boolean | null;
   endDate: string | null;
   groupItemTitle: string | null;
@@ -76,6 +88,9 @@ export interface RawEvent {
   endDate: string | null;
   closed: boolean | null;
   active: boolean | null;
+  negRisk: boolean | null;
+  openInterest: number | null;
+  competitive: number | null;
   markets: RawMarket[] | null;
 }
 
