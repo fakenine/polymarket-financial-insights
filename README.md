@@ -10,11 +10,11 @@ It uses only Polymarket's **public** APIs — no auth, no wallet, no keys, no tr
 
 ## Tools
 
-| Tool                                               | Purpose                                                                                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `search_markets(query, limit?)`                    | Find event candidates by keywords (for disambiguation).                                                                              |
+| Tool                                               | Purpose                                                                                                                                                                                                                                     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_markets(query, limit?)`                    | Find event candidates by keywords (for disambiguation).                                                                                                                                                                                     |
 | `get_market_snapshot(eventIdOrSlug)`               | Meeting-brief snapshot: per-outcome probabilities, 1d/7d change, trend, reliability flag, resolution rules, resolved winner, disclaimer. Binary / ladder (negRisk) / grouped variants. Lean by design — use `get_price_history` for charts. |
-| `get_price_history(tokenId, interval?, fidelity?)` | Custom-window price history for a CLOB token id (ids come from a snapshot); includes `volatility` (population stdev of the series).  |
+| `get_price_history(tokenId, interval?, fidelity?)` | Custom-window price history for a CLOB token id (ids come from a snapshot); includes `volatility` (population stdev of the series).                                                                                                         |
 
 ## Install
 
@@ -83,124 +83,93 @@ section clearly separated from Polymarket data.
 ```
 ❯ Qu'attendent les marchés prédictifs de la prochaine décision de la FED ?
 
-● Je vais interroger les marchés Polymarket pour obtenir les données en temps réel sur les anticipations de la Fed.
+  Called polymarket-financial-insights 3 times (ctrl+o to expand)
 
-  Called polymarket-financial-insights 6 times (ctrl+o to expand)
+● The next decision is the July 28-29, 2026 FOMC meeting. Let me pull the live snapshot.
 
-● Voici ce que les marchés Polymarket signalent en temps réel (données de ce jour, 17 juin 2026) :
+  Called polymarket-financial-insights (ctrl+o to expand)
 
-  ---
-  Résultat de la réunion FOMC de juin 2026 (aujourd'hui)
+● Voici ce que les marchés prédictifs (Polymarket) anticipent pour la prochaine décision de la FED — réunion du FOMC des 28-29 juillet 2026 :
 
-  - Baisse de taux d'ici juin 2026 : 0% (résolu en "Non") → taux maintenus
-  - Hausse de taux d'ici juin 2026 : 0% (résolu en "Non") → pas de hausse non plus
+  ┌──────────────────────────────┬───────────────────────┬────────────────────────────┐
+  │           Scénario           │ Probabilité implicite │       Tendance (7j)        │
+  ├──────────────────────────────┼───────────────────────┼────────────────────────────┤
+  │ Aucun changement (statu quo) │ ~80 %                 │ en léger recul             │
+  ├──────────────────────────────┼───────────────────────┼────────────────────────────┤
+  │ Hausse de 25 pb              │ ~20 %                 │ en hausse (+14 pts sur 7j) │
+  ├──────────────────────────────┼───────────────────────┼────────────────────────────┤
+  │ Baisse de 25 pb              │ ~1 %                  │ stable                     │
+  ├──────────────────────────────┼───────────────────────┼────────────────────────────┤
+  │ Baisse de 50 pb ou +         │ ~0,5 %                │ stable                     │
+  ├──────────────────────────────┼───────────────────────┼────────────────────────────┤
+  │ Hausse de 50 pb ou +         │ ~0,5 %                │ stable                     │
+  └──────────────────────────────┴───────────────────────┴────────────────────────────┘
 
-  La Fed a donc maintenu ses taux inchangés lors de la réunion d'aujourd'hui.
+  Lecture :
+  - Le marché table très majoritairement sur un maintien des taux.
+  - Le fait notable : la hausse (20 %) est désormais nettement plus probable qu'une baisse (~1,5 % cumulés), et c'est le seul scénario en progression sur la semaine. Le marché a donc retiré
+  toute attente de baisse à court terme et commence à pricer un léger risque de resserrement.
+  - Fiabilité des cotes jugée élevée (spreads serrés ~0,1-1 %, volume 24h > 1,5 M$).
 
-  ---
-  Signal majeur : un repricing brutal vient de se produire
+  Détails complémentaires :
+  - Il existe aussi un marché annexe sur le nombre de dissidences lors de cette réunion de juillet (encore très peu liquide).
+  - Données issues de Polymarket : Fed Decision in July?
 
-  Les marchés ont enregistré un choc intraday exceptionnel — visiblement en réaction à la déclaration ou la conférence de presse de ce jour (sous Kevin Warsh, nouveau président de la Fed
-  depuis le 22 mai 2026) :
+  ⚠️  Ces prix reflètent les paris et le sentiment de la foule, pas une prévision garantie — à considérer comme un indicateur parmi d'autres. Pour une vision plus « officielle », l'outil CME
+  FedWatch (basé sur les futures sur fonds fédéraux) donne généralement des probabilités comparables et fait référence pour les marchés de taux.
 
-  ┌────────────────┬───────────────────────┬───────────────┐
-  │    Réunion     │ Probabilité de hausse │ Variation 24h │
-  ├────────────────┼───────────────────────┼───────────────┤
-  │ Juillet 2026   │ 38%                   │ +32,5 pts     │
-  ├────────────────┼───────────────────────┼───────────────┤
-  │ Septembre 2026 │ 32%                   │ +15 pts       │
-  ├────────────────┼───────────────────────┼───────────────┤
-  │ Octobre 2026   │ 38%                   │ +18 pts       │
-  └────────────────┴───────────────────────┴───────────────┘
+  Veux-tu que je regarde l'évolution historique de ces cotes (graphique sur plusieurs semaines) ou les réunions suivantes (septembre, décembre 2026) ?
+```
 
-  Jusqu'à quelques heures avant la clôture, ces probabilités étaient quasi nulles (< 1%). Le marché a littéralement revu ses anticipations de 0% à ~38% en quelques heures.
+```
+ Qu'attendent les marchés prédictifs du prix du S&P 500 d'ici la fin du mois?
 
-  ---
+● Je vais chercher les marchés prédictifs pertinents sur le S&P 500. Laissez-moi charger les outils Polymarket.
+
+  Called polymarket-financial-insights (ctrl+o to expand)
+
+● Le marché le plus pertinent est « What will S&P 500 (SPY) hit in June 2026 » (résolution au 1er juillet). Récupérons son snapshot.
+
+  Called polymarket-financial-insights (ctrl+o to expand)
+
+● Voici ce que disent les marchés prédictifs Polymarket. Le marché de référence pour « d'ici la fin du mois » est « What will S&P 500 (SPY) hit in June 2026? » (résolution le 1er juillet,
+  ~410 k$ de volume). Attention : ces marchés portent sur l'ETF SPY (≈ 1/10 de l'indice S&P 500), et ils mesurent si un seuil est touché à un moment du mois, pas le niveau de clôture.
+
+  Ce qui est déjà acté en juin (probabilité ~100 %)
+
+  - Plus-haut ≥ 760 $ atteint
+  - Plus-bas ≤ 730 $ atteint
+
+  → Le marché a donc déjà oscillé en gros dans une fourchette ~725–765 $ (soit ≈ 7 250–7 650 sur l'indice).
+
+  Ce que le marché attend pour le reste du mois
+
+  Les seuils non encore franchis restent jugés peu probables — autrement dit, le marché s'attend très majoritairement à rester dans la fourchette actuelle, sans nouvel extrême :
+
+  ┌────────────────────┬───────────────────┬────────────────────┬───────┐
+  │ Casser à la hausse │       Prob.       │ Casser à la baisse │ Prob. │
+  ├────────────────────┼───────────────────┼────────────────────┼───────┤
+  │ ≥ 770 $            │ ~20 % (en hausse) │ ≤ 720 $            │ ~22 % │
+  ├────────────────────┼───────────────────┼────────────────────┼───────┤
+  │ ≥ 780 $            │ ~5 %              │ ≤ 710 $            │ ~15 % │
+  ├────────────────────┼───────────────────┼────────────────────┼───────┤
+  │ ≥ 790 $            │ ~3 %              │ ≤ 700 $            │ ~10 % │
+  ├────────────────────┼───────────────────┼────────────────────┼───────┤
+  │ ≥ 800 $            │ ~2 %              │ ≤ 690 $            │ ~4 %  │
+  ├────────────────────┼───────────────────┼────────────────────┼───────┤
+  │ ≥ 810 $            │ ~1 %              │ ≤ 680 $            │ ~3 %  │
+  └────────────────────┴───────────────────┴────────────────────┴───────┘
+
   Lecture
 
-  Les marchés prédictifs anticipent désormais une possible hausse de taux lors des prochaines réunions (juillet, septembre, ou octobre 2026), probablement en réaction au ton hawkish du
-  communiqué FOMC d'aujourd'hui. C'est un retournement spectaculaire par rapport aux attentes de baisses qui dominaient jusqu'ici.
+  - Scénario central : statu quo / range-bound. ~80 % de chances de ne pas dépasser 770 $ et ~78 % de ne pas descendre sous 720 $ d'ici fin juin. Le marché ne price ni rallye ni krach.
+  - Légère asymétrie haussière à court terme : la proba de toucher 770 $ a grimpé (+9,5 pts sur 7 jours, tendance « rising »), pendant que les seuils baissiers (720/710/700) ont nettement
+  reculé sur la semaine → le sentiment s'est amélioré récemment.
+  - Fiabilité : modérée sur les seuils proches (720, 770, 700 — volumes 4–6 k$/24 h), faible sur les seuils extrêmes (peu de volume).
 
-  Volume du marché sur les coupes : 2,4M$ — signal de liquidité sérieux.
-```
+  ⚠️  Ces prix reflètent les paris de la foule, pas une prévision garantie — à prendre comme un signal parmi d'autres. Source : Polymarket.
 
-```
- Que pensent les marchés prédictifs des performance du S&P 500 cet été ?
-
-  Called polymarket-financial-insights 5 times (ctrl+o to expand)
-
-● Je vais extraire les données clés des deux fichiers volumineux.
-
-  Read 2 files (ctrl+o to expand)
-
-● Voici une synthèse complète des trois marchés disponibles :
-
-  ---
-  SPY — Cette semaine (15-19 juin 2026)
-
-  Le marché révèle la situation actuelle du S&P 500 :
-
-  ┌────────────────────┬──────────────────────────┬─────────────┬───────────────┐
-  │       Niveau       │           Type           │ Probabilité │ Variation 24h │
-  ├────────────────────┼──────────────────────────┼─────────────┼───────────────┤
-  │ $755 / $750 / $745 │ HIGH déjà touché         │ 100%        │ —             │
-  ├────────────────────┼──────────────────────────┼─────────────┼───────────────┤
-  │ $740               │ LOW déjà touché          │ 100%        │ +70 pts       │
-  ├────────────────────┼──────────────────────────┼─────────────┼───────────────┤
-  │ $760               │ HIGH ce reste de semaine │ 5%          │ -17 pts       │
-  ├────────────────────┼──────────────────────────┼─────────────┼───────────────┤
-  │ $735               │ LOW restant              │ 42%         │ +28 pts       │
-  ├────────────────────┼──────────────────────────┼─────────────┼───────────────┤
-  │ $730               │ LOW restant              │ 22%         │ +14 pts       │
-  └────────────────────┴──────────────────────────┴─────────────┴───────────────┘
-
-  Lecture : SPY est autour de $740-755 en ce moment. Il a chuté jusqu'à $740 aujourd'hui (vraisemblablement en réaction au choc hawkish de la Fed). Un rebond au-dessus de $760 cette semaine
-  semble quasi exclu (5%).
-
-  ---
-  SPY — Reste de juin 2026 (jusqu'au 1er juillet)
-
-  ┌────────┬──────────────────────────────┬─────────────┬───────────────┐
-  │ Niveau │             Type             │ Probabilité │ Variation 24h │
-  ├────────┼──────────────────────────────┼─────────────┼───────────────┤
-  │ $760   │ HIGH déjà confirmé           │ 100%        │ —             │
-  ├────────┼──────────────────────────────┼─────────────┼───────────────┤
-  │ $770   │ HIGH possible d'ici fin juin │ 15%         │ -17 pts       │
-  ├────────┼──────────────────────────────┼─────────────┼───────────────┤
-  │ $780   │ HIGH                         │ 5.5%        │ -4 pts        │
-  ├────────┼──────────────────────────────┼─────────────┼───────────────┤
-  │ $720   │ LOW possible                 │ 17.5%       │ +4.5 pts      │
-  ├────────┼──────────────────────────────┼─────────────┼───────────────┤
-  │ $710   │ LOW possible                 │ 15%         │ +6 pts        │
-  ├────────┼──────────────────────────────┼─────────────┼───────────────┤
-  │ $700   │ LOW possible                 │ 11%         │ +4 pts        │
-  └────────┴──────────────────────────────┴─────────────┴───────────────┘
-
-  Signal clair : les probabilités de monter ($770+) ont fortement chuté aujourd'hui, tandis que les probabilités de descendre ($710-720) ont augmenté — directement corrélé à la surprise
-  hawkish de la Fed ce matin.
-
-  ---
-  Performance 2026 : S&P 500 vs Gold vs Bitcoin
-
-  ┌─────────┬─────────────────────┐
-  │  Asset  │ Meilleure perf 2026 │
-  ├─────────┼─────────────────────┤
-  │ S&P 500 │ 44.5% (favori)      │
-  ├─────────┼─────────────────────┤
-  │ Or      │ 35%                 │
-  ├─────────┼─────────────────────┤
-  │ Bitcoin │ 15.5%               │
-  └─────────┴─────────────────────┘
-
-  Volume : 842 000$ — marché liquide et fiable.
-
-  ---
-  Synthèse
-
-  Les marchés prédictifs peignent un tableau court terme baissier, long terme modérément confiant :
-  - Cette semaine, le SPY a déjà chuté à $740 et les chances de rebond sont faibles
-  - Le risque de descendre sous $710-720 d'ici fin juin a bondi aujourd'hui avec la surprise hawkish de la Fed
-  - Sur l'année 2026, le S&P reste néanmoins le favori face à l'or et Bitcoin, mais sans conviction forte (44.5% seulement)
+  Veux-tu que je convertisse précisément en niveaux d'indice S&P 500, ou que je regarde aussi le marché hebdomadaire (semaine du 15 juin) qui se résout demain ?
 ```
 
 ## Development
