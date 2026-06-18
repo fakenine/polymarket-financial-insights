@@ -185,7 +185,7 @@ Replace the snapshot output with the curated brief. Drop CLOB usage and the orph
 **Interfaces:**
 - Consumes: `classifyReliability`, `trendFromChange`, `resolvedLabel`, `toProbabilities`, `eventStatus`, `normalizeVolume` from `format/snapshot.js`; `GammaClient.getEventByIdOrSlug`.
 - Produces:
-  - `makeGetMarketSnapshotHandler(gamma: GammaClient, now?: () => number)` (note: **no `clob` param**).
+  - `makeGetMarketSnapshotHandler(gamma: GammaClient)` (note: **no `clob` and no `now` param** — the brief does no time math).
   - Brief types (see Step 2).
 
 - [ ] **Step 1: Extend Raw types and add brief types**
@@ -311,18 +311,13 @@ import { makeGetMarketSnapshotHandler } from "../../src/tools/getMarketSnapshot.
 import type { RawEvent } from "../../src/polymarket/types.js";
 import eventFixture from "../fixtures/gamma-event.json" with { type: "json" };
 
-const NOW = 1750100000 * 1000;
-
 function fakeGamma(ev: RawEvent | null) {
   return { getEventByIdOrSlug: async () => ev } as any;
 }
 
 describe("get_market_snapshot handler", () => {
   it("emits a binary brief with trust + trajectory signals", async () => {
-    const handler = makeGetMarketSnapshotHandler(
-      fakeGamma(eventFixture as unknown as RawEvent),
-      () => NOW,
-    );
+    const handler = makeGetMarketSnapshotHandler(fakeGamma(eventFixture as unknown as RawEvent));
     const res = await handler({ eventIdOrSlug: "100" });
     const brief = JSON.parse(res.content[0].text);
 
@@ -353,14 +348,14 @@ describe("get_market_snapshot handler", () => {
     const closed = JSON.parse(JSON.stringify(eventFixture));
     closed.closed = true;
     closed.markets[0].outcomePrices = '["1", "0"]';
-    const handler = makeGetMarketSnapshotHandler(fakeGamma(closed as RawEvent), () => NOW);
+    const handler = makeGetMarketSnapshotHandler(fakeGamma(closed as RawEvent));
     const brief = JSON.parse((await handler({ eventIdOrSlug: "100" })).content[0].text);
     expect(brief.status).toBe("closed");
     expect(brief.resolvedOutcome).toBe("Yes");
   });
 
   it("returns an explicit message when the event is not found", async () => {
-    const handler = makeGetMarketSnapshotHandler(fakeGamma(null), () => NOW);
+    const handler = makeGetMarketSnapshotHandler(fakeGamma(null));
     const res = await handler({ eventIdOrSlug: "nope" });
     expect(JSON.parse(res.content[0].text).message).toMatch(/no market found/i);
   });
@@ -434,7 +429,7 @@ function buildOutcomes(m: RawMarket): BriefOutcome[] {
   });
 }
 
-export function makeGetMarketSnapshotHandler(gamma: GammaClient, _now: () => number = Date.now) {
+export function makeGetMarketSnapshotHandler(gamma: GammaClient) {
   return async (args: { eventIdOrSlug: string }) => {
     const ev = await gamma.getEventByIdOrSlug(args.eventIdOrSlug);
     if (!ev) {
@@ -498,8 +493,6 @@ export function makeGetMarketSnapshotHandler(gamma: GammaClient, _now: () => num
   };
 }
 ```
-
-(`_now` is retained for signature stability / future use but unused; prefix keeps the linter quiet.)
 
 - [ ] **Step 6: Remove the orphaned `compute24hChange`**
 
@@ -631,10 +624,7 @@ import ladderFixture from "../fixtures/gamma-ladder.json" with { type: "json" };
 
 ```ts
   it("collapses a negRisk event into a sorted ladder of rungs", async () => {
-    const handler = makeGetMarketSnapshotHandler(
-      fakeGamma(ladderFixture as unknown as RawEvent),
-      () => NOW,
-    );
+    const handler = makeGetMarketSnapshotHandler(fakeGamma(ladderFixture as unknown as RawEvent));
     const brief = JSON.parse((await handler({ eventIdOrSlug: "300" })).content[0].text);
 
     expect(brief.kind).toBe("ladder");
@@ -817,5 +807,5 @@ git commit -m "docs: describe meeting-brief snapshot output"
 
 - **Spec coverage:** Trust flag + raw spread/volume (Task 1+2); multi-horizon momentum via Gamma + trend (Task 2); volatility (Task 1 fn, Task 4 wiring); resolution rules + resolvedOutcome (Task 2); ladder normalization (Task 3); zero-CLOB default snapshot + orphan removal of `compute24hChange`/`PriceSeries` (Task 2); disclaimer constant (Task 2); `get_price_history` depth (Task 4). All spec sections map to a task.
 - **Deferred per spec (no task, intentional):** `openInterest`/`competitive`/`bestBid`/`bestAsk`/`lastTradePrice` are read into `RawMarket`/`RawEvent` but not surfaced in the brief; no discovery tool; no verbosity flag.
-- **Type consistency:** `Reliability`/`TrendDir` defined Task 1, used in `BriefOutcome` Task 2. `buildOutcomes`/`buildLadder` names consistent. Handler signature `makeGetMarketSnapshotHandler(gamma, now?)` — `index.ts` (Task 2 Step 7) and all tests call it without `clob`.
+- **Type consistency:** `Reliability`/`TrendDir` defined Task 1, used in `BriefOutcome` Task 2. `buildOutcomes`/`buildLadder` names consistent. Handler signature `makeGetMarketSnapshotHandler(gamma)` — `index.ts` (Task 2 Step 7) and all tests call it with `gamma` only (no `clob`, no `now`).
 ```
